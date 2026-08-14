@@ -21,7 +21,7 @@ When building with JSpecify mode enabled, NullAway (as of version 0.12.11) check
 
 ## `RequireExplicitNullMarking` Checker
 
-As of version 0.12.13, NullAway includes an `RequireExplicitNullMarking` Error Prone checker (off by default) that checks that every class is explicitly `@NullMarked` or `@NullUnmarked`, via either a class or package annotation.  For those using the [`OnlyNullMarked`](https://github.com/uber/NullAway/wiki/Configuration#only-nullmarked-version-0123-and-after) NullAway setting, this check helps ensure that classes are not inadvertently left as `@NullUnmarked`.  (NullAway currently performs no checks inside `@NullUnmarked` code.)  To use the checker, set it to warning or error level via Error Prone flags / your build system.  
+As of version 0.12.13, NullAway includes an `RequireExplicitNullMarking` Error Prone checker (off by default) that checks that every class is explicitly `@NullMarked` or `@NullUnmarked`, via a class, package, or module annotation.  For those using the [`OnlyNullMarked`](https://github.com/uber/NullAway/wiki/Configuration#only-nullmarked-version-0123-and-after) NullAway setting, this check helps ensure that classes have some explicit `@NullMarked` or `@NullUnmarked` annotation and do not end up `@NullUnmarked` by default.  (NullAway currently performs no checks inside `@NullUnmarked` code.)  To use the checker, set it to warning or error level via Error Prone flags / your build system.  
 
 ## JSpecify and Guava
 
