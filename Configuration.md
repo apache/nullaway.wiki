@@ -139,7 +139,7 @@ Also, specific method annotations can always be overridden by explicit [Library 
 
 ### Acknowledge Android "Recent" Nullability Annotations
 
-  - `-XepOpt:Nullaway:AcknowledgeAndroidRecent=...`
+  - `-XepOpt:NullAway:AcknowledgeAndroidRecent=...`
 
 If this flag is set to `true` *and* `-XepOpt:Nullaway:AcknowledgeRestrictiveAnnotations` is set to `true`, we treat the Android `@RecentlyNullable` annotation as `@Nullable`, and similarly for `@RecentlyNonNull`.
 
