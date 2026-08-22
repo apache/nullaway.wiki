@@ -214,6 +214,8 @@ Within JSpecify mode, enables improved support for nullability checking and type
 
 ### JSpecify JDK Models
 
+[since 0.14.0]
+
   - `-XepOpt:NullAway:JSpecifyJDKModels=true`
 
 Enables NullAway's built-in [JSpecify nullness models for JDK APIs](https://github.com/jspecify/jdk). This option may only be enabled in JSpecify mode. Defaults to `false`, unless enabled by `JSpecifyExperimental`.
@@ -225,6 +227,8 @@ Enables NullAway's built-in [JSpecify nullness models for JDK APIs](https://gith
 Within JSpecify mode, this flag enables NullAway warnings when inference fails for a generic method call.  This may help diagnose the root cause of certain failures or bugs in NullAway's JSpecify support.
 
 ### JSpecify Experimental Features
+
+[since 0.14.0]
 
   - `-XepOpt:NullAway:JSpecifyExperimental=true`
 
