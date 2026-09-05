@@ -696,7 +696,7 @@ This error is reported when the method named by [`-XepOpt:NullAway:CastToNonNull
 passing known @NonNull parameter 'x' to CastToNonNullMethod (com.example.Util.castToNonNull) at position 0. This method argument should only take values that NullAway considers @Nullable at the invocation site, but which are known not to be null at runtime.
 ```
 
-To fix this error, drop the call and pass the expression directly.  See [[Suppressing Warnings]] for what `castToNonNull` is for.
+To fix this error, drop the call and pass the expression directly; under [`SuggestSuppressions`](Configuration#suggest-suppressions) the suggested fix removes it for you.  See [[Suppressing Warnings]] for what `castToNonNull` is for.
 
 ### Type-use nullability annotations should be applied on inner class
 

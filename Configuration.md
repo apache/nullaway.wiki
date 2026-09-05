@@ -52,23 +52,35 @@ The following flags are supported.  A flag that takes a list accepts multiple va
 
   - `-XepOpt:NullAway:AnnotatedPackages=...`
 
+**Type:** comma-separated list of package prefixes, in [restricted regexp syntax](#restricted-regexp-package-patterns).  **Default:** none; exactly one of this option and `OnlyNullMarked` must be passed.
+
 The list of packages that should be considered properly annotated according to the NullAway convention (every possibly null parameter / return / field annotated `@Nullable`).  E.g., `-XepOpt:NullAway:AnnotatedPackages=com.foo,org.bar`.
 
 This option supports [restricted regexp syntax](#restricted-regexp-package-patterns).
+
+Passing neither this option nor [`OnlyNullMarked`](#only-nullmarked-version-0123-and-after), or passing both, fails the build as NullAway loads:
+
+```text
+DO NOT report an issue to Error Prone for this crash!  NullAway configuration is incorrect.  Must either specify annotated packages, using the -XepOpt:NullAway:AnnotatedPackages=[...] flag, or pass -XepOpt:NullAway:OnlyNullMarked (but not both).  See https://github.com/uber/NullAway/wiki/Configuration for details. ...
+```
 
 ### Only `@NullMarked` (Version 0.12.3 and after)
 
   - `-XepOpt:NullAway:OnlyNullMarked=true`
 
-This option indicates that the `AnnotatedPackages` flag has been deliberately omitted, and that NullAway can proceed with only treating `@NullMarked` code as annotated, in accordance with the JSpecify specification.  If this option is passed, the `AnnotatedPackages` flag _cannot_ be passed.  Note that even if this flag is omitted (and `AnnotatedPackages` is passed), any `@NullMarked` code will still be treated as annotated.
+**Type:** boolean.  **Default:** `false`.
+
+This option indicates that the `AnnotatedPackages` flag has been deliberately omitted, and that NullAway can proceed with only treating `@NullMarked` code as annotated, in accordance with the JSpecify specification.  If this option is passed, the `AnnotatedPackages` flag _cannot_ be passed; NullAway fails at startup when both or neither are passed, with the message quoted under [Annotated Packages](#annotated-packages).  Note that even if this flag is omitted (and `AnnotatedPackages` is passed), any `@NullMarked` code will still be treated as annotated.
 
 As JSpecify annotations become more widely adopted, eventually NullAway may remove this flag as it may become unnecessary.
 
-Note also that NullAway currently performs no checks in `@NullUnmarked` code.  To check that all code has some explicit `@NullMarked` or `@NullUnmarked` annotation, you can use the [`RequireExplicitNullMarking` checker](https://github.com/uber/NullAway/wiki/JSpecify-Support#requireexplicitnullmarking-checker).
+Note also that NullAway performs no checks in `@NullUnmarked` code.  To check that all code has some explicit `@NullMarked` or `@NullUnmarked` annotation, you can use the [`RequireExplicitNullMarking` checker](https://github.com/uber/NullAway/wiki/JSpecify-Support#requireexplicitnullmarking-checker).
 
 ### Unannotated Sub-packages
 
   - `-XepOpt:NullAway:UnannotatedSubPackages=...`
+
+**Type:** comma-separated list of package prefixes, in [restricted regexp syntax](#restricted-regexp-package-patterns).  **Default:** empty.
 
 A list of subpackages to be excluded from the AnnotatedPackages list.  E.g., if all code under `com.foo` packages is properly annotated _except_ for code under `com.foo.baz`, you could use the options `-XepOpt:NullAway:AnnotatedPackages=com.foo -XepOpt:NullAway:UnannotatedSubPackages=com.foo.baz`.
 
@@ -78,11 +90,15 @@ This option supports [restricted regexp syntax](#restricted-regexp-package-patte
 
   - `-XepOpt:NullAway:UnannotatedClasses=...`
 
+**Type:** comma-separated list of fully-qualified class names.  **Default:** empty.
+
 A list of classes within annotated packages that should be treated as unannotated.  E.g., if all code under `com.foo` should be treated as annotated except for the class `com.foo.UnAnnot`, you could use the options `-XepOpt:NullAway:AnnotatedPackages=com.foo -XepOpt:NullAway:UnannotatedClasses=com.foo.UnAnnot`.
 
 ### Known Initializers
 
   - `-XepOpt:NullAway:KnownInitializers=...`
+
+**Type:** comma-separated list of fully-qualified method names, without argument types.  **Default:** 22 Android, `javax.annotation.processing.Processor.init`, and Flink lifecycle methods.
 
 The fully qualified name (without argument's, e.g. `android.app.Activity.onCreate`) of those methods from third-party libraries that NullAway should treat as initializers (equivalent to being annotated with an `@Initializer` annotation).
 
@@ -90,17 +106,23 @@ The fully qualified name (without argument's, e.g. `android.app.Activity.onCreat
 
   - `-XepOpt:NullAway:ExcludedClassAnnotations=...`
 
+**Type:** comma-separated list of fully-qualified annotation names.  **Default:** `lombok.Generated`.
+
 A list of annotations that cause classes to be excluded from nullability analysis.  Note that while NullAway does not analyze the code of these classes, it still assumes the APIs are annotated correctly when analyzing callers into methods of the classes.
 
 ### Excluded Classes
 
   - `-XepOpt:NullAway:ExcludedClasses=...`
 
+**Type:** comma-separated list of fully-qualified class names.  **Default:** empty.
+
 A list of classes to be excluded from the nullability analysis.  Note that while NullAway does not analyze the code of these classes, it still assumes the APIs are annotated correctly when analyzing callers into methods of the classes.
 
 ### Excluded Field Annotations
 
   - `-XepOpt:NullAway:ExcludedFieldAnnotations=...`
+
+**Type:** comma-separated list of fully-qualified annotation names, in [restricted regexp syntax](#restricted-regexp-package-patterns).  **Default:** 15 injection and mocking annotations, including `javax.inject.Inject`, `org.mockito.Mock`, `org.springframework.beans.factory.annotation.Autowired`, and `org.junit.jupiter.api.io.TempDir`.
 
 A list of annotations that cause fields to be excluded from being checked for proper initialization (e.g. `javax.inject.Inject`).
 
@@ -117,9 +139,13 @@ However, if your project uses annotations with non-standard names for nullabilit
 
   - `-XepOpt:NullAway:CustomNullableAnnotations=...`
 
+**Type:** comma-separated list of fully-qualified annotation names.  **Default:** empty; annotations whose simple name is `@Nullable` are recognized without configuration.
+
 A list of annotations that should be considered equivalent to `@Nullable` annotations. Note that any annotation with the simple name `@Nullable`, from any package, will be considered a nullable annotation (and thus doesn't need to be explicitly configured), but names passed to this configuration option must be fully-qualified class names.
 
   - `-XepOpt:NullAway:CustomNonnullAnnotations=...`
+
+**Type:** comma-separated list of fully-qualified annotation names.  **Default:** empty; annotations whose simple name is `@NonNull`, `@Nonnull`, or `@NotNull` are recognized without configuration.
 
 A list of annotations that should be considered equivalent to `@NonNull` annotations, for the cases where NullAway cares about such annotations (see e.g. [AcknowledgeRestrictiveAnnotations](#acknowledge-more-restrictive-annotations-from-third-party-jars)). Note that any annotation with the simple name `@NonNull`, `@NotNull`, or `@Nonnull`, from any package, will be considered a non-null annotation (and thus doesn't need to be explicitly configured), but names passed to this configuration option must be fully-qualified class names.
 
@@ -127,11 +153,15 @@ A list of annotations that should be considered equivalent to `@NonNull` annotat
 
   - `-XepOpt:NullAway:CustomInitializerAnnotations=...`
 
-A list of annotations that should be considered equivalent to `@Initializer` annotations, and thus mark methods as initializers (e.g. `org.junit.Before` and `org.junit.BeforeClass`, which are automatically added to this list by default). Note that any annotation with the simple name `@Initializer`, from any package, will be considered an initializer annotation, but names passed to this configuration option must be fully-qualified class names.
+**Type:** comma-separated list of fully-qualified annotation names.  **Default:** `jakarta.annotation.PostConstruct`, `javax.annotation.PostConstruct`, `org.junit.Before`, `org.junit.BeforeClass`, `org.junit.jupiter.api.BeforeAll`, `org.junit.jupiter.api.BeforeEach`, and `org.springframework.beans.factory.annotation.Autowired`.
+
+A list of annotations that should be considered equivalent to `@Initializer` annotations, and thus mark methods as initializers (the built-in list above already covers JUnit and `@PostConstruct`). Note that any annotation with the simple name `@Initializer`, from any package, will be considered an initializer annotation, but names passed to this configuration option must be fully-qualified class names.
 
 ### External Init Annotations
 
   - `-XepOpt:NullAway:ExternalInitAnnotations=...`
+
+**Type:** comma-separated list of fully-qualified annotation names.  **Default:** `lombok.Builder`.
 
 A list of annotations for classes that are "externally initialized."  Tools like the [Cassandra Object Mapper](https://docs.datastax.com/en/developer/java-driver/3.2/manual/object_mapper/) do their own field initialization of objects with a certain annotation (like [`@Table`](https://docs.datastax.com/en/drivers/java/3.2/com/datastax/driver/mapping/annotations/Table.html)), after invoking the zero-argument constructor. 
 
@@ -142,6 +172,8 @@ Additionally, these external-init annotations will also be acknowledged if they 
 ### Acknowledge Assertions As Dynamic Checks
 
   - `-XepOpt:NullAway:AssertsEnabled=...`
+
+**Type:** boolean.  **Default:** `false`.
 
 By default, NullAway ignores assertions in the analyzed code. The reason for this is that assertions are not guaranteed to be checked at runtime.
 
@@ -161,17 +193,23 @@ Setting `AssertsEnabled=true` overrides this behavior and makes NullAway assume 
 
   - `-XepOpt:NullAway:TreatGeneratedAsUnannotated=...`
 
-If set to `true`, NullAway treats any class annotated with `@Generated` as if its APIs are unannotated when analyzing uses from other classes.  It also does not perform analysis on the code inside `@Generated` classes.  If you can modify the code generator such that at least the APIs of `@Generated` classes are annotated correctly, we recommend using the `-XepOpt:NullAway:ExcludedClassAnnotations` option instead.  Defaults to `false`.
+**Type:** boolean.  **Default:** `false`.
+
+If set to `true`, NullAway treats any class annotated with `@Generated` as if its APIs are unannotated when analyzing uses from other classes.  It also does not perform analysis on the code inside `@Generated` classes.  If you can modify the code generator such that at least the APIs of `@Generated` classes are annotated correctly, we recommend using the `-XepOpt:NullAway:ExcludedClassAnnotations` option instead.
 
 ### Custom Generated Code Annotations
 
   - `-XepOpt:NullAway:CustomGeneratedCodeAnnotations=...`
+
+**Type:** comma-separated list of fully-qualified annotation names.  **Default:** empty; an annotation whose simple name is `Generated` is always matched.
 
 A list of annotations that should be considered as marking code as generated.  Note that any annotation with the simple name `@Generated`, from any package, will be considered marking code as generated, but names passed to this configuration option must be fully-qualified class names.  Useful in conjunction with the `TreatGeneratedAsUnannotated` option.
 
 ### Acknowledge More Restrictive Annotations from Third-Party Jars
 
   - `-XepOpt:NullAway:AcknowledgeRestrictiveAnnotations=...`
+
+**Type:** boolean.  **Default:** `false`.
 
 This option adds some extra safety when dealing with third-party code that includes potentially incomplete nullability annotations. If set to `true`, NullAway will acknowledge nullability annotations whenever they are available in _unannotated_ code and also more restrictive than it's optimistic defaults. 
 
@@ -181,21 +219,37 @@ Note that e.g. an `@NonNull` annotation in [annotated](#annotated-packages) code
 
 Also, specific method annotations can always be overridden by explicit [Library Models](#library-models), which take precedence over both the optimistic defaults and any annotations in the code, whether marked as annotated or unannotated.
 
+[`AcknowledgeAndroidRecent`](#acknowledge-android-recent-nullability-annotations) builds on this option and can only be passed alongside it.
+
 ### Acknowledge Android "Recent" Nullability Annotations
 
   - `-XepOpt:NullAway:AcknowledgeAndroidRecent=...`
 
-If this flag is set to `true` *and* `-XepOpt:Nullaway:AcknowledgeRestrictiveAnnotations` is set to `true`, we treat the Android `@RecentlyNullable` annotation as `@Nullable`, and similarly for `@RecentlyNonNull`.
+**Type:** boolean.  **Default:** `false`.
+
+Treats the Android `@RecentlyNullable` annotation as `@Nullable`, and `@RecentlyNonNull` as `@NonNull`.
+
+This option builds on [`AcknowledgeRestrictiveAnnotations`](#acknowledge-more-restrictive-annotations-from-third-party-jars) and can only be passed alongside it.  Passing it on its own fails the build as NullAway loads:
+
+```text
+-XepOpt:NullAway:AcknowledgeAndroidRecent should only be set when -XepOpt:NullAway:AcknowledgeRestrictiveAnnotations is also set
+```
 
 ### Specify `castToNonNull` Method
 
   - `-XepOpt:NullAway:CastToNonNullMethod=[...]`
 
-Specifies the method being used for casting `@Nullable` expressions to `@NonNull`; see [downcasting docs](https://github.com/uber/NullAway/wiki/Suppressing-Warnings#downcasting).  When this option is passed, NullAway will emit a warning if a downcast is ever performed on an expression that is already `@NonNull`.
+**Type:** one fully-qualified method name.  **Default:** unset, so no method is treated as a cast.
+
+Specifies the method being used for casting `@Nullable` expressions to `@NonNull`; see [downcasting docs](https://github.com/uber/NullAway/wiki/Suppressing-Warnings#downcasting).  When this option is passed, NullAway will emit a warning if a downcast is ever performed on an expression that is already `@NonNull`; see [passing known @NonNull parameter to CastToNonNullMethod](Error-Messages#passing-known-nonnull-parameter-to-casttononnullmethod).
+
+With [`SuggestSuppressions`](#suggest-suppressions), NullAway inserts a call to this method in place of a `@SuppressWarnings` annotation where it can, which keeps the suppression down to one expression.
 
 ### Perform Exhaustive Override Checks
 
   - `-XepOpt:NullAway:ExhaustiveOverride=...`
+
+**Type:** boolean.  **Default:** `false`.
 
 By default, NullAway relies on the `@Override` annotation to know which methods override a super-type method and thus must be checked for consistency in the nullness of their return value and parameters. This is done for performance reasons.
 
@@ -205,23 +259,31 @@ In codebases where `@Override` is not used consistently, this flag should be set
 
   - `-XepOpt:NullAway:CheckOptionalEmptiness=...`
 
+**Type:** boolean.  **Default:** `false`.
+
 If set to `true`, NullAway will check for `.get()` accesses to potentially empty `Optional` values, analogously to how it handles dereferences to `@Nullable` values. Calling `.get()` on an `Optional` value that hasn't been previously tested with `Optional.isPresent(...)` (or otherwise tested for non-emptiness in a way NullAway understands) will result in an error.
 
 This works out of the box for `java.util.Optional`. Additionally, the following option can be used to tell NullAway of other `Optional` implementations (e.g. Guava's `com.google.common.base.Optional`).
 
   - `-XepOpt:NullAway:CheckOptionalEmptinessCustomClasses=...`
+
+**Type:** comma-separated list of fully-qualified class names.  **Default:** empty; `java.util.Optional` is always included.
  
-Optional handling (for both JDK and custom `Optional` classes) is currently disabled by default, but it is under active development. Feel free to try it out and let us know what might still be missing.
+Optional handling, for both JDK and custom `Optional` classes, is under active development. Feel free to try it out and let us know what might still be missing.
 
 ### Assertions in Test Libraries
 
   - `-XepOpt:NullAway:HandleTestAssertionLibraries=...`
+
+**Type:** boolean.  **Default:** `false`.
 
 By default, NullAway does not handle assertions from test libraries. If set to `true`, NullAway will handle assertions from test libraries, like `assertThat(...).isNotNull()`, and use that to reason about the possibility of null dereferences in the code that follows these assertions.
 
 ### Contract Checking
 
   - `-XepOpt:NullAway:CheckContracts=...`
+
+**Type:** boolean.  **Default:** `false`.
 
 NullAway has [support for JetBrains `@Contract` annotations](https://github.com/uber/NullAway/wiki/Supported-Annotations#contracts).  By default, these annotations are trusted but not checked.  If this option is set to `true`, NullAway will check that `@Contract` annotations are valid (for the subset of `@Contract` annotations supported by NullAway).
 
@@ -230,31 +292,43 @@ NullAway has [support for JetBrains `@Contract` annotations](https://github.com/
 
   - `-XepOpt:NullAway:CustomContractAnnotations=...`
 
+**Type:** comma-separated list of fully-qualified annotation names.  **Default:** `org.jetbrains.annotations.Contract`.
+
 By default, NullAway recognizes `org.jetbrains.annotations.Contract` as a [contract annotation](https://github.com/uber/NullAway/wiki/Supported-Annotations#contracts).  This option allows for specifying an additional list of annotations that should be recognized as providing contracts (with the same contract syntax as `org.jetbrains.annotations.Contract`).
 
 ### Extra Futures Classes
 
   - `-XepOpt:NullAway:ExtraFuturesClasses=...`
 
-NullAway currently has temporary special support for reasoning about callbacks passed to Guava's `Futures` and `FluentFuture` classes; see https://github.com/uber/NullAway/pull/771.  This option allows for specifying an additional list of classes that should be recognized as equivalent to those two Guava classes.  This special support will likely be removed once NullAway's JSpecify support is more complete.
+**Type:** comma-separated list of fully-qualified class names.  **Default:** empty.
+
+NullAway has temporary special support for reasoning about callbacks passed to Guava's `Futures` and `FluentFuture` classes; see https://github.com/uber/NullAway/pull/771.  This option allows for specifying an additional list of classes that should be recognized as equivalent to those two Guava classes.  This special support will likely be removed once NullAway's JSpecify support is more complete.
 
 ### JarInfer Models
 
   - `-XepOpt:NullAway:JarInferEnabled=true`
 
-Enables loading library models generated by JarInfer. NullAway loads `.astubx` model files exposed by `JarInferStubxProvider` implementations on the annotation processor path, as well as models from a configured Android SDK JarInfer models artifact. Defaults to `false`.
+**Type:** boolean.  **Default:** `false`.
+
+Enables loading library models generated by JarInfer. NullAway loads `.astubx` model files exposed by `JarInferStubxProvider` implementations on the annotation processor path, as well as models from a configured Android SDK JarInfer models artifact.
 
 ### JSpecify mode
 
   - `-XepOpt:NullAway:JSpecifyMode=...`
 
+**Type:** boolean.  **Default:** `false`.
+
 Enables support for fuller JSpecify checking. See [[JSpecify Support]] for more details.
+
+Four further options apply only in this mode: [`HandleWildcardGenerics`](#handle-wildcard-generics), [`JSpecifyJDKModels`](#jspecify-jdk-models), [`WarnOnGenericInferenceFailure`](#warn-on-generic-inference-failures), and [`JSpecifyExperimental`](#jspecify-experimental-features), which turns on the first three at once.  This mode also requires a recent `javac`; see [[Compatibility]].
 
 ### Handle Wildcard Generics
 
   - `-XepOpt:NullAway:HandleWildcardGenerics=true`
 
-Within JSpecify mode, enables improved support for nullability checking and type inference involving wildcard generic types. Defaults to `false`, unless enabled by `JSpecifyExperimental`.
+**Type:** boolean.  **Default:** `false`, or `true` when [`JSpecifyExperimental`](#jspecify-experimental-features) is passed.
+
+Within JSpecify mode, enables improved support for nullability checking and type inference involving wildcard generic types.
 
 ### JSpecify JDK Models
 
@@ -262,11 +336,19 @@ Within JSpecify mode, enables improved support for nullability checking and type
 
   - `-XepOpt:NullAway:JSpecifyJDKModels=true`
 
-Enables NullAway's built-in [JSpecify nullness models for JDK APIs](https://github.com/jspecify/jdk). This option may only be enabled in JSpecify mode. Defaults to `false`, unless enabled by `JSpecifyExperimental`.
+**Type:** boolean.  **Default:** `false`, or `true` when [`JSpecifyExperimental`](#jspecify-experimental-features) is passed.
+
+Enables NullAway's built-in [JSpecify nullness models for JDK APIs](https://github.com/jspecify/jdk). This option may only be enabled in JSpecify mode; passing it without [`JSpecifyMode`](#jspecify-mode) fails the build as NullAway loads:
+
+```text
+-XepOpt:NullAway:JSpecifyJDKModels should only be set in JSpecify mode
+```
 
 ### Warn on Generic Inference Failures
 
   - `-XepOpt:NullAway:WarnOnGenericInferenceFailure=...`
+
+**Type:** boolean.  **Default:** `false`, or `true` when [`JSpecifyExperimental`](#jspecify-experimental-features) is passed.
 
 Within JSpecify mode, this flag enables NullAway warnings when inference fails for a generic method call.  This may help diagnose the root cause of certain failures or bugs in NullAway's JSpecify support.
 
@@ -276,18 +358,24 @@ Within JSpecify mode, this flag enables NullAway warnings when inference fails f
 
   - `-XepOpt:NullAway:JSpecifyExperimental=true`
 
-Convenience option that enables the experimental `HandleWildcardGenerics`, `JSpecifyJDKModels`, and `WarnOnGenericInferenceFailure` features. This option must be used with `JSpecifyMode=true`. An explicit value for any of the individual feature flags overrides the value supplied by this option. Defaults to `false`.
+**Type:** boolean.  **Default:** `false`.
+
+Convenience option that enables the experimental `HandleWildcardGenerics`, `JSpecifyJDKModels`, and `WarnOnGenericInferenceFailure` features. This option must be used with `JSpecifyMode=true`. An explicit value for any of the individual feature flags overrides the value supplied by this option.
 
 
 ### Custom Error URL
 
   - `-XepOpt:NullAway:ErrorURL=...`
 
-Sets the URL included with NullAway error messages. This can be used to point users to project-specific documentation for understanding or resolving NullAway errors. Defaults to `http://t.uber.com/nullaway`.
+**Type:** one URL.  **Default:** `http://t.uber.com/nullaway`.
+
+Sets the URL included with NullAway error messages. This can be used to point users to project-specific documentation for understanding or resolving NullAway errors.
 
 ### Suppression Name Aliases (Version 0.12.8 and after)
 
   - `-XepOpt:NullAway:SuppressionNameAliases=...`
+
+**Type:** comma-separated list of suppression names.  **Default:** empty.
 
 A list of names to suppress NullAway using a `@SuppressWarnings` annotation, similar to `@SuppressWarnings("NullAway")`.
 This is useful when other warnings are already suppressed in the codebase and NullAway should be suppressed as well, such as with JetBrains' [`DataFlowIssue`](https://www.jetbrains.com/help/inspectopedia/DataFlowIssue.html) inspection.
@@ -296,11 +384,19 @@ This is useful when other warnings are already suppressed in the codebase and Nu
 
   - `-XepOpt:NullAway:SuggestSuppressions=true`
 
-Makes NullAway emit an Error Prone suggested fix for every warning it reports, adding `@SuppressWarnings("NullAway")` at that site.  Combined with Error Prone's [patch mode](https://errorprone.info/docs/patching), this suppresses everything an existing codebase reports in one pass, so the check can be promoted to error straight away.  Defaults to `false`.  Cannot be combined with `SerializeFixMetadata`.
+**Type:** boolean.  **Default:** `false`.
+
+Makes NullAway emit an Error Prone suggested fix for every warning it reports, adding `@SuppressWarnings("NullAway")` at that site.  Combined with Error Prone's [patch mode](https://errorprone.info/docs/patching), this suppresses everything an existing codebase reports in one pass, so the check can be promoted to error straight away.  Cannot be combined with `SerializeFixMetadata`.
 
   - `-XepOpt:NullAway:AutoFixSuppressionComment=...`
 
-A comment to write alongside each suppression that `SuggestSuppressions` inserts, rendered as `/* your comment */`.  The value must be a single line, and under Gradle it cannot contain spaces.  Defaults to no comment.
+**Type:** single-line string.  **Default:** empty, so no comment is written.
+
+A comment to write alongside each suppression that `SuggestSuppressions` inserts, rendered as `/* your comment */`.  Under Gradle the value cannot contain spaces.  A value containing a newline fails the build as NullAway loads:
+
+```text
+Invalid -XepOpt:NullAway:AutoFixSuppressionComment value. Comment must be single line.
+```
 
 See [[Suppressing Warnings]] for the suppression mechanisms themselves, and [[Adopting NullAway]] for where this step belongs when switching a codebase on.
 
@@ -310,7 +406,21 @@ See [[Suppressing Warnings]] for the suppression mechanisms themselves, and [[Ad
   - `-XepOpt:NullAway:FixSerializationConfigPath=...`
   - `-XepOpt:NullAway:SerializeFixMetadataVersion=...`
 
-These options make NullAway write metadata about the errors it reports and the fixes it could apply, for consumption by [NullAwayAnnotator](https://github.com/ucr-riple/NullAwayAnnotator) rather than by a person.  `SerializeFixMetadata` turns serialization on and requires `FixSerializationConfigPath`, which names the configuration file; without it NullAway fails at startup.  `SerializeFixMetadataVersion` pins the serialization format and defaults to the latest one NullAway supports.  `SerializeFixMetadata` cannot be combined with `SuggestSuppressions`.
+**Type:** boolean, a file path, and an integer, in that order.  **Default:** `false`, unset, and `4`.
+
+These options make NullAway write metadata about the errors it reports and the fixes it could apply, for consumption by [NullAwayAnnotator](https://github.com/ucr-riple/NullAwayAnnotator) rather than by a person.  `SerializeFixMetadata` turns serialization on and requires `FixSerializationConfigPath`, which names the configuration file.  `SerializeFixMetadataVersion` pins the serialization format; it defaults to the latest version NullAway supports, which is `4`.
+
+Two configurations fail the build as NullAway loads.  Without the configuration path:
+
+```text
+DO NOT report an issue to Error Prone for this crash!  NullAway Fix Serialization configuration is incorrect.  Must specify AutoFixer Output Directory, using the -XepOpt:NullAway:FixSerializationConfigPath flag. ...
+```
+
+And alongside [`SuggestSuppressions`](#suggest-suppressions), which serializes nothing and rewrites the source instead:
+
+```text
+In order to activate Fix Serialization mode (NullAway:SerializeFixMetadata), Suggest Suppressions mode must be deactivated (NullAway:SuggestSuppressions)
+```
 
 ### Restricted Regexp Package Patterns
 
@@ -334,9 +444,11 @@ Sometimes, it is useful to suppress some library models on a per-compilation tar
 
   - `-XepOpt:NullAway:IgnoreLibraryModelsFor=com.example.Foo.bar,com.example.Foo.baz`
 
+**Type:** comma-separated list of fully-qualified class names plus a method simple name.  **Default:** empty.
+
 This takes a list of comma-separated methods, given as their fully-qualified class name plus the method simple name. 
 
-Note that, for simplicity of dealing with command-line escaped characters and the like, there is currently no way to give the full signature of the method (i.e. the argument types) when using this option. Thus, methods passed to `-XepOpt:NullAway:IgnoreLibraryModelsFor` will technically refer to all methods matching the given class and method name.
+Note that, for simplicity of dealing with command-line escaped characters and the like, there is no way to give the full signature of the method (i.e. the argument types) when using this option. Thus, methods passed to `-XepOpt:NullAway:IgnoreLibraryModelsFor` will technically refer to all methods matching the given class and method name.
 
 ## Other Build Systems
 
