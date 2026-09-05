@@ -294,14 +294,7 @@ class C2 {
 
 If you get a field initialization error, you can fix it by ensuring the field is initialized in all cases, or by making the field `@Nullable`.
 
-In addition to any annotation with the `@Initializer` simple name, Null Away recognizes as equivalent "initializer annotations" the following:
-
-```text
-  'org.junit.Before'
-  'org.junit.BeforeClass'
-```
-
-As well as any fully-qualified annotation name passed using the `-XepOpt:NullAway:CustomInitializerAnnotations=` configuration option.
+Besides any annotation with the `@Initializer` simple name, NullAway recognizes a built-in list of equivalent initializer annotations covering `@PostConstruct`, JUnit, and Spring, plus any fully-qualified annotation name passed to [`-XepOpt:NullAway:CustomInitializerAnnotations`](Configuration#custom-initializer-annotations), whose entry lists the built-in ones.
 
 ### read of @NonNull field before initialization
 
@@ -663,7 +656,7 @@ class Foo {
 
 ### switch selector expression is @Nullable
 
-This error is reported when the selector of a `switch` statement or expression may be null and there is no `case null` label.  A `switch` dereferences its selector: a boxed selector is unboxed, and a `String` or enum selector is read.  Example:
+This error is reported when the selector of a `switch` statement or expression may be null and there is no `case null` label.  A `switch` dereferences its selector, so a boxed selector is unboxed and a `String` or enum selector has a method invoked on it.  Example:
 
 ```java
 void foo(@Nullable Integer s) {
@@ -686,23 +679,25 @@ Optional<Object> a = Optional.empty();
 a.get().toString();
 ```
 
-To fix this error, guard the call with `isPresent()`, or use `orElse`, `orElseThrow`, or `ifPresent` instead.  `@SuppressWarnings("NullAway.Optional")` suppresses this check alone, leaving the rest of NullAway's checks in place.
+To fix this error, guard the call with `isPresent()`, or use `orElse`, `orElseThrow`, or `ifPresent` instead.  `@SuppressWarnings("NullAway.Optional")` suppresses this check alone.
 
 ### passing known @NonNull parameter to CastToNonNullMethod
 
-This error is reported when the method named by [`-XepOpt:NullAway:CastToNonNullMethod`](Configuration#specify-casttononnull-method) is invoked with an argument that NullAway already considers `@NonNull`, which makes the cast dead code.  The full message names the method and the argument position:
+This error is reported when a cast-to-non-null method is invoked with an argument that NullAway already considers `@NonNull`, which makes the cast dead code.  The method is the one named by [`-XepOpt:NullAway:CastToNonNullMethod`](Configuration#specify-casttononnull-method), or one a [library model](Configuration#library-models) registers, which is why the message names an argument position.  The full message names the method and that position:
 
 ```text
 passing known @NonNull parameter 'x' to CastToNonNullMethod (com.example.Util.castToNonNull) at position 0. This method argument should only take values that NullAway considers @Nullable at the invocation site, but which are known not to be null at runtime.
 ```
 
-To fix this error, drop the call and pass the expression directly; under [`SuggestSuppressions`](Configuration#suggest-suppressions) the suggested fix removes it for you.  See [[Suppressing Warnings]] for what `castToNonNull` is for.
+To fix this error, drop the call and pass the expression directly; under [`SuggestSuppressions`](Configuration#suggest-suppressions) the suggested fix removes it.  NullAway does not report the call inside a constructor, an initializer method, or an initializer block.  See [[Suppressing Warnings]] for when to use `castToNonNull`.
 
 ### Type-use nullability annotations should be applied on inner class
 
 This error is reported when a type-use `@Nullable` annotation on a qualified type lands on an enclosing type rather than on the innermost one.  `@Nullable A.B.C` annotates `A`, not `C`.  Example:
 
 ```java
+import org.jspecify.annotations.Nullable;
+
 class A { class B { class C {} } }
 class Test {
   // BUG: Type-use nullability annotations should be applied on inner class
@@ -712,6 +707,8 @@ class Test {
   A.B.@Nullable C foo3 = null; // correct
 }
 ```
+
+Which annotation you import decides this.  An annotation that is also a declaration annotation, such as `javax.annotation.Nullable`, is accepted at the outermost position and read as a declaration annotation, so `foo1` above would not be reported.
 
 To fix this error, move the annotation to the innermost type.  See [Type-Use Annotation Placement](JSpecify-Support#type-use-annotation-placement) for the placement rules on qualified and array types.
 
@@ -736,17 +733,26 @@ Nullability of type arguments is invariant, exactly as Java's own generics are i
 
 ### Conditional expression has mismatched nullability of type parameters
 
-This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when the two branches of a `? :` expression have type arguments or array components that differ in nullability, so the expression as a whole has no type that both branches fit:
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when a branch of a `? :` expression has type arguments or array components whose nullability does not fit the type the whole expression must have.  That type comes from the context the expression sits in, such as the variable it is assigned to or the parameter it is passed as, so branches that differ from each other are fine as long as each one fits:
 
 ```text
 Conditional expression must have type Integer [] but the sub-expression has type @Nullable Integer [], which has mismatched nullability of type parameters
 ```
 
-To fix this error, make the branches agree, or annotate the target of the assignment to match them.
+Example:
+
+```java
+// BUG: Conditional expression must have type Integer []
+Integer[] t1 = t ? new Integer[0] : new @Nullable Integer[0];
+// legal: both branches fit the target type
+@Nullable Integer[] t2 = t ? new Integer[0] : new @Nullable Integer[0];
+```
+
+To fix this error, give the offending branch the nullability the target requires, or annotate the target to accept what the branches produce.
 
 ### mismatched type parameter nullability when overriding a method
 
-This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when an override, or a method reference bound to a functional interface, differs from the method it implements in the nullability of a type argument or an array component.  There are four forms, one per position:
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when an override, or a method reference bound to a functional interface, differs from the method it implements in the nullability of a type argument or an array component.  There are four forms: the return type and a parameter type, each for a declared override and for a method reference:
 
 ```text
 Method returns @Nullable Integer [], but overridden method returns Integer [], which has mismatched type parameter nullability
@@ -790,7 +796,7 @@ To fix this error, either drop the `@Nullable` from the type argument, or declar
 
 ### Generic type parameter cannot be @Nullable
 
-This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when a type argument written on a generic type is `@Nullable`, but the class's type variable has no `@Nullable` upper bound.  It is the rule behind [Type argument cannot be @Nullable](#type-argument-cannot-be-nullable), applied to a generic type rather than to a generic method call.
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when a type argument written on a generic type is `@Nullable`, but the class's type variable has no `@Nullable` upper bound.  The same rule applied to an explicit type argument at a generic method call is reported as [Type argument cannot be @Nullable](#type-argument-cannot-be-nullable).
 
 ```text
 Generic type parameter cannot be @Nullable, as type variable T of type Baz does not have a @Nullable upper bound
@@ -827,7 +833,7 @@ The first form usually means the call really does need a `@Nullable` type argume
 
 ### illegal location for annotation: nullness annotations cannot be written directly on a wildcard
 
-This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when a nullness annotation is written on a wildcard itself rather than on its bound.  JSpecify gives an annotation in that position no meaning:
+This error is reported when a nullness annotation is written on a wildcard itself rather than on its bound.  JSpecify gives an annotation in that position no meaning.  It is reported only in [JSpecify mode](JSpecify-Support#jspecify-mode) and only under [`-XepOpt:NullAway:HandleWildcardGenerics=true`](Configuration#handle-wildcard-generics), which [`JSpecifyExperimental`](Configuration#jspecify-experimental-features) turns on:
 
 ```text
 illegal location for annotation: nullness annotations cannot be written directly on a wildcard; annotate the wildcard bound instead
@@ -842,7 +848,9 @@ Function<@Nullable ? super K, ? extends V> f1;
 Function<? super @Nullable K, ? extends V> f2;
 ```
 
-To fix this error, move the annotation after the `super` or `extends` keyword.  The [`JSpecifyUnrecognizedAnnotationLocation` checker](JSpecify-Support#jspecifyunrecognizedannotationlocation-checker) reports the same mistake in the other locations JSpecify does not recognize, and offers a fix that moves the annotation.
+To fix this error, move the annotation after the `super` or `extends` keyword.  An unbounded wildcard has no such keyword, so write `? extends @Nullable Object` or drop the annotation.
+
+The [`JSpecifyUnrecognizedAnnotationLocation` checker](JSpecify-Support#jspecifyunrecognizedannotationlocation-checker), which is off by default and independent of JSpecify mode, reports this location and every other location JSpecify does not recognize.  It reports the wildcard case with its own text, `A nullness annotation directly on a wildcard has no meaning under JSpecify.`, and carries a fix that moves the annotation to the bound.
 
 ### Writing @Nullable expression into array with @NonNull contents
 

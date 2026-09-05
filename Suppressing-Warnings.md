@@ -8,6 +8,10 @@ You can write `@SuppressWarnings("NullAway")` on any method, field, or class to 
 
 You can write `@SuppressWarnings("NullAway.Init")` on a field declaration to only suppress warnings related to possibly-missing initialization of that field.  You can also write `@SuppressWarnings("NullAway.Init")` on a constructor to suppress initialization-related warnings for that constructor, or `@SuppressWarnings("NullAway.Init")` on a class to suppress all initialization-related warnings for the class.
 
+### Suppressing only Optional-emptiness warnings
+
+You can write `@SuppressWarnings("NullAway.Optional")` to suppress only the warnings from the [Optional emptiness check](Configuration#optional-emptiness-check), leaving NullAway's other checks in place.  See [Invoking get() on possibly empty Optional](Error-Messages#invoking-get-on-possibly-empty-optional).
+
 ### Downcasting
 
 One can easily write a "downcast" method that takes an argument of `@Nullable` type and returns the same value as `@NonNull`:
@@ -39,14 +43,14 @@ void foo(Map<String,String> map) {
 ```
 In real-world code, there are a variety of scenarios in which an expression can never be null, but NullAway cannot prove it, and use of `castToNonNull` is often appropriate for these cases.
 
-When auto-patching (see below), it can be useful to tell NullAway about your `castToNonNull` method. The option `-XepOpt:NullAway:CastToNonNullMethod=[...]` does just that, allowing NullAway to add calls to this method rather than standard suppressions in some instances.  Adding this option will also lead NullAway to emit a warning if your `castToNonNull` method is invoked with a `@NonNull` argument.
+When auto-patching (see below), it can be useful to tell NullAway about your `castToNonNull` method. The option `-XepOpt:NullAway:CastToNonNullMethod=[...]` does just that, allowing NullAway to add calls to this method rather than standard suppressions in some instances.  Adding this option will also lead NullAway to emit a warning if your `castToNonNull` method is invoked with a `@NonNull` argument; see [passing known @NonNull parameter to CastToNonNullMethod](Error-Messages#passing-known-nonnull-parameter-to-casttononnullmethod).
 
 ### Auto Suppressing
 
-(**NOTE:** Error Prone's patching functionality did not work with NullAway in Error Prone versions after 2.25.0 and before 2.37.0, due to NullAway's requirement to pass an `AnnotatedPackages` option; see https://github.com/uber/NullAway/issues/1080.  If you would like to use the functionality below, you need to use Error Prone 2.37.0 or later (or, 2.25.0 or earlier).)
+(**NOTE:** Error Prone's patching functionality does not work with NullAway on a range of Error Prone versions; see [[Compatibility]] for the range and the reason.)
 
 If you pass the option [`-XepOpt:NullAway:SuggestSuppressions=true`](Configuration#suggest-suppressions) to NullAway, it will use Error Prone's suggested fix functionality to suggest suppressing any warning that it finds.  In combination with Error Prone's [patching functionality](http://errorprone.info/docs/patching) you can use this feature to auto-suppress all existing warnings in a code base.
 
-You might also wish to add a comment to the suggested suppressions with `-XepOpt:NullAway:AutoFixSuppressionComment=[ some comment ]`. This string will be added as `/* some comment */` alongside the `@SuppressWarnings("NullAway")` annotation. Note that, when building with gradle, this string might not contain spaces. We have still found it useful for e.g. linking an issue/task number to a series of suppressions. 
+You might also wish to add a comment to the suggested suppressions with `-XepOpt:NullAway:AutoFixSuppressionComment=see-JIRA-1234`. This string will be added as `/* see-JIRA-1234 */` alongside the `@SuppressWarnings("NullAway")` annotation. Note that, when building with gradle, this string might not contain spaces. We have still found it useful for e.g. linking an issue/task number to a series of suppressions. 
 
-See [[Adopting NullAway]] for where this step belongs when switching an existing codebase on, and [[Compatibility]] for the Error Prone versions patch mode works with.
+See [[Adopting NullAway]] for where this step belongs when switching an existing codebase on.

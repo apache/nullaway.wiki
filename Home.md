@@ -1,4 +1,4 @@
-NullAway is a tool to help eliminate `NullPointerException`s in Java code, built as a plugin to [Error Prone](https://errorprone.info) so that it runs on every build.  [The README](https://github.com/uber/NullAway/blob/master/README.md) covers what NullAway is and how to add it to a Gradle build.  These pages cover what comes after that first build.
+NullAway is a tool to help eliminate `NullPointerException`s in Java code, built as a plugin to [Error Prone](https://errorprone.info) so that it runs on every build.  [The README](https://github.com/uber/NullAway/blob/master/README.md) covers what NullAway is and how to add it to a Gradle build.
 
 ### Getting NullAway running
 
@@ -20,6 +20,6 @@ NullAway is a tool to help eliminate `NullPointerException`s in Java code, built
 * [[Maps]] explains what NullAway concludes from `containsKey`, `get`, and `put`.
 * [[Stream Handling]] covers nullness through `filter`, and through callbacks in `java.util.stream` and RxJava.
 
-### Internals
+### How the checker works
 
 * [[How NullAway Works]] describes the dataflow analysis, the handler mechanism, and the JSpecify implementation.

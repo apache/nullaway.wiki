@@ -2,7 +2,7 @@
 
 ## Type-Use Annotation Placement
 
-NullAway requires that JSpecify annotations be written in the place type-use syntax gives them on qualified and array types, both in and out of JSpecify mode.  So, e.g., if you have a field `String[] x`, to mark `x` itself as `@Nullable` you must write `String @Nullable [] x`; `@Nullable String[] x` annotates the element type instead.  And, if you have a varargs parameter `foo(Object... args)` and you would like the `args` array itself to be `@Nullable`, you must write `foo(Object @Nullable... args)`.  This applies to JSpecify's `@Nullable` annotation and to any other type-use `@Nullable` annotation.  See [JSpecify's type-use annotation syntax](https://jspecify.dev/docs/user-guide/#type-use-annotation-syntax) for further details on the syntax itself, and [the discussion on PR #1010](https://github.com/uber/NullAway/pull/1010#issuecomment-2267595218) and [PR #1025](https://github.com/uber/NullAway/pull/1025) for the gory details on how NullAway interprets different types of annotations.
+NullAway requires that JSpecify annotations be written in the correct place on qualified and array types, both in and out of JSpecify mode.  So, e.g., if you have a field `String[] x`, to mark `x` itself as `@Nullable` you must write `String @Nullable [] x`; `@Nullable String[] x` annotates the element type instead.  And, if you have a varargs parameter `foo(Object... args)` and you would like the `args` array itself to be `@Nullable`, you must write `foo(Object @Nullable... args)`.  This applies to JSpecify's `@Nullable` annotation and to any other type-use `@Nullable` annotation.  See [JSpecify's type-use annotation syntax](https://jspecify.dev/docs/user-guide/#type-use-annotation-syntax) for further details on the syntax itself, and [the discussion on PR #1010](https://github.com/uber/NullAway/pull/1010#issuecomment-2267595218) and [PR #1025](https://github.com/uber/NullAway/pull/1025) for the gory details on how NullAway interprets different types of annotations.
 
 NullAway 0.12.0 introduced this requirement, and upgrading to it may lead to NullAway reporting new errors in existing code.  Versions 0.12.0 through 0.13.8 provided a compatibility flag `-XepOpt:NullAway:LegacyAnnotationLocations` to use NullAway's old logic for interpreting annotations to ease the transition; the flag was removed in version 0.14.0.
 
@@ -10,7 +10,7 @@ NullAway 0.12.0 introduced this requirement, and upgrading to it may lead to Nul
 
 Pass [`-XepOpt:NullAway:JSpecifyMode=true`](Configuration#jspecify-mode) to check [full JSpecify semantics](https://jspecify.dev/docs/spec/) for these annotations, including annotations on generic types.  This mode is still under development and may report false positive warnings on your code.  [Report these cases](https://github.com/uber/NullAway/issues) and we will address them.
 
-Further JSpecify support is complete enough to use, but it reports enough new errors in existing projects that it is not on by default.  Pass [`-XepOpt:NullAway:JSpecifyExperimental=true`](Configuration#jspecify-experimental-features) alongside `JSpecifyMode=true` to turn it on.  As of version 0.14.0 it enables:
+Further JSpecify support is off by default, because it leads to many new errors in existing projects and because it needs more real-world testing.  Pass [`-XepOpt:NullAway:JSpecifyExperimental=true`](Configuration#jspecify-experimental-features) alongside `JSpecifyMode=true` to turn it on.  As of version 0.14.0 it enables:
 
 * the [JDK nullness models](Configuration#jspecify-jdk-models) from [jspecify/jdk](https://github.com/jspecify/jdk), which give much better checking of uses of types like `Collection`s
 * [checking and inference for wildcard types](Configuration#handle-wildcard-generics)
@@ -37,29 +37,31 @@ The `-XDaddTypeAnnotationsToSymbol=true` flag enables support for type use annot
 
 ## `RequireExplicitNullMarking` Checker
 
-As of version 0.12.13, NullAway includes a `RequireExplicitNullMarking` Error Prone checker (off by default) that reports a top-level class unless that class, its package, or its module is explicitly `@NullMarked` or `@NullUnmarked`.  Only top-level classes are reported; an annotation on one covers the classes nested inside it.  For those using the [`OnlyNullMarked`](https://github.com/uber/NullAway/wiki/Configuration#only-nullmarked-version-0123-and-after) NullAway setting, this check helps ensure that classes have some explicit `@NullMarked` or `@NullUnmarked` annotation and do not end up `@NullUnmarked` by default.  (NullAway performs no checks inside `@NullUnmarked` code.)
+As of version 0.12.13, NullAway includes a `RequireExplicitNullMarking` Error Prone checker (off by default) that reports a top-level class unless the class or its package is explicitly `@NullMarked` or `@NullUnmarked`, or its module is explicitly `@NullMarked`.  Only top-level classes are reported.  For those using the [`OnlyNullMarked`](https://github.com/uber/NullAway/wiki/Configuration#only-nullmarked-version-0123-and-after) NullAway setting, this check helps ensure that classes have some explicit `@NullMarked` or `@NullUnmarked` annotation and do not end up `@NullUnmarked` by default.  (NullAway performs no checks inside `@NullUnmarked` code.)
 
 To use the checker, set it to warning or error level via Error Prone flags / your build system: `-Xep:RequireExplicitNullMarking:WARN` or `-Xep:RequireExplicitNullMarking:ERROR`.  At its default `SUGGESTION` severity it reports nothing at all, so that a user who has not asked for it sees no diagnostics.  An uncovered class is reported as:
 
 ```text
-[RequireExplicitNullMarking] Top-level classes must either be directly annotated with @NullMarked/@NullUnmarked, be in a package that is explicitly @NullMarked/@NullUnmarked, or be in a module that is explicitly @NullMarked.
+Top-level classes must either be directly annotated with @NullMarked/@NullUnmarked, be in a package that is explicitly @NullMarked/@NullUnmarked, or be in a module that is explicitly @NullMarked.
 ```
 
 ## `JSpecifyUnrecognizedAnnotationLocation` Checker
 
 As of version 0.14.2, NullAway includes a `JSpecifyUnrecognizedAnnotationLocation` Error Prone checker (off by default) that checks that JSpecify `@Nullable` and `@NonNull` annotations only appear in recognized locations, as defined by [the JSpecify specification](https://jspecify.dev/docs/spec/#recognized-type-use).  This check can aid in preventing confusing code where these annotations appear in the locations where they will not be read by JSpecify checking tools, such as on a primitive type, on the root type of a cast, or on a class declaration.
 
-To use the checker, set it to warning or error level via Error Prone flags / your build system: `-Xep:JSpecifyUnrecognizedAnnotationLocation:WARN` or `-Xep:JSpecifyUnrecognizedAnnotationLocation:ERROR`.  At its default `SUGGESTION` severity it reports nothing at all.  Each report names the location it found:
+To use the checker, set it to warning or error level via Error Prone flags / your build system: `-Xep:JSpecifyUnrecognizedAnnotationLocation:WARN` or `-Xep:JSpecifyUnrecognizedAnnotationLocation:ERROR`.  At its default `SUGGESTION` severity it reports nothing at all.  Each report names the location it found, out of the 19 the check distinguishes:
 
 ```text
+A nullness annotation <location> has no meaning under JSpecify.
 A nullness annotation on a primitive type has no meaning under JSpecify.
+A nullness annotation directly on a wildcard has no meaning under JSpecify.
 ```
 
 Reports carry a suggested fix that moves the annotation to the recognized location the author meant, or removes it where no such location can be named unambiguously, so [Error Prone's patch mode](https://errorprone.info/docs/patching) can apply them in bulk.
 
 The check reads `org.jspecify.annotations.Nullable` and `org.jspecify.annotations.NonNull`, and no other nullness annotation, because the rule is JSpecify's and JSpecify states it about its own annotations.  Other tools give their own `@Nullable` a meaning in some of these locations: the Checker Framework reads `@Nullable` on the root type of a local variable and of a cast, and IntelliJ reads the JetBrains `@Nullable` on a local variable.
 
-The check has a single configuration flag, `CheckLocalVariableRootType`, to configure whether warnings are reported for annotations on the root type of a local variable (an unrecognized location according to the spec).  E.g., for `@Nullable String s = ...`, the `@Nullable` annotation is unrecognized when `s` is a local variable, but `List<@Nullable String> l = ...` is fine.  The checking is on by default, so that turning the check on reports every location the spec lists.  To disable it, pass `-XepOpt:JSpecifyUnrecognizedAnnotationLocation:CheckLocalVariableRootType=false`.  The flag carries the check's own name rather than NullAway's, since the check reads no NullAway configuration.
+The check has a single configuration flag, `CheckLocalVariableRootType`, to configure whether warnings are reported for annotations on the root type of a local variable (an unrecognized location according to the spec).  E.g., for `@Nullable String s = ...`, the `@Nullable` annotation is unrecognized when `s` is a local variable, but `List<@Nullable String> l = ...` is fine.  The checking is on by default.  To disable it, pass `-XepOpt:JSpecifyUnrecognizedAnnotationLocation:CheckLocalVariableRootType=false`.  The flag carries the check's own name rather than NullAway's.
 
 ## JSpecify and Guava
 
