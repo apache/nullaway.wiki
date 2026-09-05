@@ -39,7 +39,7 @@ The `-XDaddTypeAnnotationsToSymbol=true` flag enables support for type use annot
 
 As of version 0.12.13, NullAway includes a `RequireExplicitNullMarking` Error Prone checker (off by default) that reports a top-level class unless the class or its package is explicitly `@NullMarked` or `@NullUnmarked`, or its module is explicitly `@NullMarked`.  Only top-level classes are reported.  For those using the [`OnlyNullMarked`](https://github.com/uber/NullAway/wiki/Configuration#only-nullmarked-version-0123-and-after) NullAway setting, this check helps ensure that classes have some explicit `@NullMarked` or `@NullUnmarked` annotation and do not end up `@NullUnmarked` by default.  (NullAway performs no checks inside `@NullUnmarked` code.)
 
-To use the checker, set it to warning or error level via Error Prone flags / your build system: `-Xep:RequireExplicitNullMarking:WARN` or `-Xep:RequireExplicitNullMarking:ERROR`.  At its default `SUGGESTION` severity it reports nothing at all, so that a user who has not asked for it sees no diagnostics.  An uncovered class is reported as:
+To use the checker, set it to warning or error level via Error Prone flags / your build system: `-Xep:RequireExplicitNullMarking:WARN` or `-Xep:RequireExplicitNullMarking:ERROR`.  At its default `SUGGESTION` severity it reports nothing at all, so that a user who has not asked for it sees no diagnostics.  A report on an uncovered class carries the text:
 
 ```text
 Top-level classes must either be directly annotated with @NullMarked/@NullUnmarked, be in a package that is explicitly @NullMarked/@NullUnmarked, or be in a module that is explicitly @NullMarked.
@@ -49,7 +49,7 @@ Top-level classes must either be directly annotated with @NullMarked/@NullUnmark
 
 As of version 0.14.2, NullAway includes a `JSpecifyUnrecognizedAnnotationLocation` Error Prone checker (off by default) that checks that JSpecify `@Nullable` and `@NonNull` annotations only appear in recognized locations, as defined by [the JSpecify specification](https://jspecify.dev/docs/spec/#recognized-type-use).  This check can aid in preventing confusing code where these annotations appear in the locations where they will not be read by JSpecify checking tools, such as on a primitive type, on the root type of a cast, or on a class declaration.
 
-To use the checker, set it to warning or error level via Error Prone flags / your build system: `-Xep:JSpecifyUnrecognizedAnnotationLocation:WARN` or `-Xep:JSpecifyUnrecognizedAnnotationLocation:ERROR`.  At its default `SUGGESTION` severity it reports nothing at all.  Each report names the location it found, out of the 19 the check distinguishes:
+To use the checker, set it to warning or error level via Error Prone flags / your build system: `-Xep:JSpecifyUnrecognizedAnnotationLocation:WARN` or `-Xep:JSpecifyUnrecognizedAnnotationLocation:ERROR`.  At its default `SUGGESTION` severity it reports nothing at all.  A report carries the text below, naming the location it found out of the 19 the check distinguishes:
 
 ```text
 A nullness annotation <location> has no meaning under JSpecify.
