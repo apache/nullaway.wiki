@@ -1,6 +1,8 @@
 **Getting NullAway running**
 
 * [Installation (README)](https://github.com/uber/NullAway/blob/master/README.md#installation)
+* [[Compatibility]]
+* [[Adopting NullAway]]
 * [[Configuration]]
 * [[Suppressing Warnings]]
 

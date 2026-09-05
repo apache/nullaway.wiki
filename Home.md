@@ -2,7 +2,9 @@ NullAway is a tool to help eliminate `NullPointerException`s in Java code, built
 
 ### Getting NullAway running
 
-* [Installation](https://github.com/uber/NullAway/blob/master/README.md#installation) covers the Gradle setup, the annotations to depend on, and the minimum JDK and Error Prone versions.
+* [Installation](https://github.com/uber/NullAway/blob/master/README.md#installation) covers the Gradle setup and the annotations to depend on.
+* [[Compatibility]] states which JDK and Error Prone versions each NullAway version needs, and the combinations that do not work.
+* [[Adopting NullAway]] gives the order to switch an existing codebase on, and the two migrations that come later.
 * [[Configuration]] lists every command-line flag, and shows how to wire NullAway into Maven, Bazel, and other build systems.
 * [[Suppressing Warnings]] covers `@SuppressWarnings`, `castToNonNull`, and auto-suppressing the warnings an existing codebase starts with.
 

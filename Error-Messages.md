@@ -262,7 +262,7 @@ class C1 {
 ```
 
 Initialization can also occur in special initializer method to handle alternate initialization protocols, like Android lifecycles.  The checker has built-in knowledge of the following initialization methods:
-```
+```text
   'android.view.View.onFinishInflate',
   'android.app.Service.onCreate',
   'android.app.Activity.onCreate',
@@ -296,7 +296,7 @@ If you get a field initialization error, you can fix it by ensuring the field is
 
 In addition to any annotation with the `@Initializer` simple name, Null Away recognizes as equivalent "initializer annotations" the following:
 
-```
+```text
   'org.junit.Before'
   'org.junit.BeforeClass'
 ```
@@ -426,7 +426,7 @@ To fix this error, smiply remove the empty `@RequiresNonNull` or `@EnsuresNonNul
 
 ### currently @RequiresNonNull/@EnsuresNonNull supports only class fields of the method receiver: fieldName is not supported
 This error indicates that the annotation parameter is violating the following syntax rule:
-```
+```text
 The annotation may only refer to fields of the receiver object.
 ```
 Please see the example below where this error will be reported.
@@ -452,7 +452,7 @@ To reduce developer confusion we choose to report an error.
 
 ### for @RequiresNonNull/@EnsuresNonNull annotation, cannot find instance field in class
 This error indicates that the annotation parameter is violating the following syntax rule:
-```
+```text
 All parameters given in the annotation must be one of the fields of the containing class or its super classes.
 ```
 Please see the example below where this error will be reported.
@@ -486,7 +486,7 @@ class C extends Super{
 ### postcondition inheritance is violated, this method must guarantee that all fields written in the @EnsuresNonNull annotation of overridden method are @NonNull at exit point as well. Fields must explicitly appear as parameters at this method @EnsuresNonNull annotation
 
 This error indicates that the annotation violates the following inheritance rule:
-```
+```text
 Every method must satisfy all postcondition of its super method.
 ```
 
@@ -552,7 +552,7 @@ To fix this error, simply add `bar` as a parameter to `@EnsuresNonNull` annotati
 
 ### precondition inheritance is violated, method in child class cannot have a stricter precondition than its closest overridden method, adding @requiresNonNull for fields makes this method precondition stricter
 This error indicates that the annotation violating the following inheritance rule:
-```
+```text
 Every method cannot have a stricter precondition than its super method
 ```
 
@@ -625,7 +625,7 @@ To fix this error, remove `foo` as a parameter to `@RequiresNonNull` annotation 
 
 This error happens when the method annotated with `@EnsuresNonNullIf` doesn't ensure the non-nullability of the passed fields. For example:
 
-```
+```java
 class Foo {
   @Nullable private Object item;
 
@@ -650,7 +650,7 @@ class Foo {
 
 This error happens when the method annotated with `@EnsuresNonNullIf` doesn't return boolean. For example:
 
-```
+```java
 class Foo {
   @Nullable private Object item;
 

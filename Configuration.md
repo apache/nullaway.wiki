@@ -2,7 +2,51 @@
 
 The NullAway checker takes multiple configuration flags, in the format of [Error Prone's Command-Line Flags](http://errorprone.info/docs/flags). Before version 0.12.3, NullAway throws an error immediately upon loading if the `-XepOpt:NullAway:AnnotatedPackages` flag is not specified.  In versions 0.12.3 and after, NullAway requires exactly one of either the `-XepOpt:NullAway:AnnotatedPackages` flag or the `-XepOpt:NullAway:OnlyNullMarked` flag (see below).
 
-The following flags are currently supported; each of them can take multiple values as a comma separated list:
+The following flags are supported.  A flag that takes a list accepts multiple values as a comma-separated list.
+
+| Option | Documented under |
+| --- | --- |
+| `AcknowledgeAndroidRecent` | [Acknowledge Android "Recent" Nullability Annotations](#acknowledge-android-recent-nullability-annotations) |
+| `AcknowledgeLibraryModelsOfAnnotatedCode` | [Acknowledge Library Models of Annotated Code (removed)](#acknowledge-library-models-of-annotated-code) |
+| `AcknowledgeRestrictiveAnnotations` | [Acknowledge More Restrictive Annotations from Third-Party Jars](#acknowledge-more-restrictive-annotations-from-third-party-jars) |
+| `AnnotatedPackages` | [Annotated Packages](#annotated-packages) |
+| `AssertsEnabled` | [Acknowledge Assertions As Dynamic Checks](#acknowledge-assertions-as-dynamic-checks) |
+| `AutoFixSuppressionComment` | [Suggest Suppressions](#suggest-suppressions) |
+| `CastToNonNullMethod` | [Specify `castToNonNull` Method](#specify-casttononnull-method) |
+| `CheckContracts` | [Contract Checking](#contract-checking) |
+| `CheckOptionalEmptiness` | [Optional Emptiness Check](#optional-emptiness-check) |
+| `CheckOptionalEmptinessCustomClasses` | [Optional Emptiness Check](#optional-emptiness-check) |
+| `CustomContractAnnotations` | [Custom Contract Annotations](#custom-contract-annotations) |
+| `CustomGeneratedCodeAnnotations` | [Custom Generated Code Annotations](#custom-generated-code-annotations) |
+| `CustomInitializerAnnotations` | [Custom Initializer Annotations](#custom-initializer-annotations) |
+| `CustomNonnullAnnotations` | [Custom Nullability Annotations](#custom-nullability-annotations) |
+| `CustomNullableAnnotations` | [Custom Nullability Annotations](#custom-nullability-annotations) |
+| `ErrorURL` | [Custom Error URL](#custom-error-url) |
+| `ExcludedClassAnnotations` | [Excluded Class Annotations](#excluded-class-annotations) |
+| `ExcludedClasses` | [Excluded Classes](#excluded-classes) |
+| `ExcludedFieldAnnotations` | [Excluded Field Annotations](#excluded-field-annotations) |
+| `ExhaustiveOverride` | [Perform Exhaustive Override Checks](#perform-exhaustive-override-checks) |
+| `ExternalInitAnnotations` | [External Init Annotations](#external-init-annotations) |
+| `ExtraFuturesClasses` | [Extra Futures Classes](#extra-futures-classes) |
+| `FixSerializationConfigPath` | [Fix Serialization](#fix-serialization) |
+| `HandleTestAssertionLibraries` | [Assertions in Test Libraries](#assertions-in-test-libraries) |
+| `HandleWildcardGenerics` | [Handle Wildcard Generics](#handle-wildcard-generics) |
+| `IgnoreLibraryModelsFor` | [Library Models](#library-models) |
+| `JSpecifyExperimental` | [JSpecify Experimental Features](#jspecify-experimental-features) |
+| `JSpecifyJDKModels` | [JSpecify JDK Models](#jspecify-jdk-models) |
+| `JSpecifyMode` | [JSpecify mode](#jspecify-mode) |
+| `JarInferEnabled` | [JarInfer Models](#jarinfer-models) |
+| `KnownInitializers` | [Known Initializers](#known-initializers) |
+| `LegacyAnnotationLocations` | [Legacy Annotation Locations (removed)](#legacy-annotation-locations) |
+| `OnlyNullMarked` | [Only `@NullMarked` (Version 0.12.3 and after)](#only-nullmarked-version-0123-and-after) |
+| `SerializeFixMetadata` | [Fix Serialization](#fix-serialization) |
+| `SerializeFixMetadataVersion` | [Fix Serialization](#fix-serialization) |
+| `SuggestSuppressions` | [Suggest Suppressions](#suggest-suppressions) |
+| `SuppressionNameAliases` | [Suppression Name Aliases (Version 0.12.8 and after)](#suppression-name-aliases-version-0128-and-after) |
+| `TreatGeneratedAsUnannotated` | [Treat Generated As Unannotated](#treat-generated-as-unannotated) |
+| `UnannotatedClasses` | [Unannotated Classes](#unannotated-classes) |
+| `UnannotatedSubPackages` | [Unannotated Sub-packages](#unannotated-sub-packages) |
+| `WarnOnGenericInferenceFailure` | [Warn on Generic Inference Failures](#warn-on-generic-inference-failures) |
 
 ### Annotated Packages
 
@@ -103,7 +147,7 @@ By default, NullAway ignores assertions in the analyzed code. The reason for thi
 
 Thus, in the following code:
 
-```
+```java
 T1 t1 = new T1();
 assert t1.obj != null;
 t1.obj.toString();
@@ -247,6 +291,26 @@ Sets the URL included with NullAway error messages. This can be used to point us
 
 A list of names to suppress NullAway using a `@SuppressWarnings` annotation, similar to `@SuppressWarnings("NullAway")`.
 This is useful when other warnings are already suppressed in the codebase and NullAway should be suppressed as well, such as with JetBrains' [`DataFlowIssue`](https://www.jetbrains.com/help/inspectopedia/DataFlowIssue.html) inspection.
+
+### Suggest Suppressions
+
+  - `-XepOpt:NullAway:SuggestSuppressions=true`
+
+Makes NullAway emit an Error Prone suggested fix for every warning it reports, adding `@SuppressWarnings("NullAway")` at that site.  Combined with Error Prone's [patch mode](https://errorprone.info/docs/patching), this suppresses everything an existing codebase reports in one pass, so the check can be promoted to error straight away.  Defaults to `false`.  Cannot be combined with `SerializeFixMetadata`.
+
+  - `-XepOpt:NullAway:AutoFixSuppressionComment=...`
+
+A comment to write alongside each suppression that `SuggestSuppressions` inserts, rendered as `/* your comment */`.  The value must be a single line, and under Gradle it cannot contain spaces.  Defaults to no comment.
+
+See [[Suppressing Warnings]] for the suppression mechanisms themselves, and [[Adopting NullAway]] for where this step belongs when switching a codebase on.
+
+### Fix Serialization
+
+  - `-XepOpt:NullAway:SerializeFixMetadata=true`
+  - `-XepOpt:NullAway:FixSerializationConfigPath=...`
+  - `-XepOpt:NullAway:SerializeFixMetadataVersion=...`
+
+These options make NullAway write metadata about the errors it reports and the fixes it could apply, for consumption by [NullAwayAnnotator](https://github.com/ucr-riple/NullAwayAnnotator) rather than by a person.  `SerializeFixMetadata` turns serialization on and requires `FixSerializationConfigPath`, which names the configuration file; without it NullAway fails at startup.  `SerializeFixMetadataVersion` pins the serialization format and defaults to the latest one NullAway supports.  `SerializeFixMetadata` cannot be combined with `SuggestSuppressions`.
 
 ### Restricted Regexp Package Patterns
 
