@@ -22,7 +22,19 @@ Here we explain the different warning messages that NullAway produces and how to
 * [postcondition inheritance is violated, this method must guarantee that all fields written in the @EnsuresNonNull annotation of overridden method are @NonNull at exit point as well. Fields must explicitly appear as parameters at this method @EnsuresNonNull annotation](#postcondition-inheritance-is-violated-this-method-must-guarantee-that-all-fields-written-in-the-ensuresnonnull-annotation-of-overridden-method-are-nonnull-at-exit-point-as-well-fields-must-explicitly-appear-as-parameters-at-this-method-ensuresnonnull-annotation)       
 * [precondition inheritance is violated, method in child class cannot have a stricter precondition than its closest overridden method, adding @RequiresNonNull for fields makes this method precondition stricter](#precondition-inheritance-is-violated-method-in-child-class-cannot-have-a-stricter-precondition-than-its-closest-overridden-method-adding-requiresnonnull-for-fields-makes-this-method-precondition-stricter)
 * [Method is annotated with @EnsuresNonNullIf but does not ensure fields: fieldNames](#method-is-annotated-with-ensuresnonnullif-but-does-not-ensure-fields)
-* [Method is annotated with @EnsuresNonNullIf but does not return boolean](method-is-annotated-with-ensuresnonnullif-but-does-not-return-boolean)
+* [Method is annotated with @EnsuresNonNullIf but does not return boolean](#method-is-annotated-with-ensuresnonnullif-but-does-not-return-boolean)
+* [switch selector expression is @Nullable](#switch-selector-expression-is-nullable)
+* [Invoking get() on possibly empty Optional](#invoking-get-on-possibly-empty-optional)
+* [passing known @NonNull parameter to CastToNonNullMethod](#passing-known-nonnull-parameter-to-casttononnullmethod)
+* [Type-use nullability annotations should be applied on inner class](#type-use-nullability-annotations-should-be-applied-on-inner-class)
+* [incompatible types: cannot be converted](#incompatible-types-cannot-be-converted)
+* [Conditional expression has mismatched nullability of type parameters](#conditional-expression-has-mismatched-nullability-of-type-parameters)
+* [mismatched type parameter nullability when overriding a method](#mismatched-type-parameter-nullability-when-overriding-a-method)
+* [Type argument cannot be @Nullable](#type-argument-cannot-be-nullable)
+* [Generic type parameter cannot be @Nullable](#generic-type-parameter-cannot-be-nullable)
+* [inference failure: type variable](#inference-failure-type-variable)
+* [illegal location for annotation: nullness annotations cannot be written directly on a wildcard](#illegal-location-for-annotation-nullness-annotations-cannot-be-written-directly-on-a-wildcard)
+* [Writing @Nullable expression into array with @NonNull contents](#writing-nullable-expression-into-array-with-nonnull-contents)
 
 ## Messages
 
@@ -648,3 +660,206 @@ class Foo {
   }
 }
 ```
+
+### switch selector expression is @Nullable
+
+This error is reported when the selector of a `switch` statement or expression may be null and there is no `case null` label.  A `switch` dereferences its selector: a boxed selector is unboxed, and a `String` or enum selector is read.  Example:
+
+```java
+void foo(@Nullable Integer s) {
+  // BUG: switch selector expression 's' is @Nullable
+  switch (s) {
+    case 5: break;
+  }
+}
+```
+
+To fix this error, check the selector for null before the `switch`, or, on Java 21 and later, add a `case null` label.
+
+### Invoking get() on possibly empty Optional
+
+This error is reported when `get()` is invoked on an `Optional` that NullAway cannot show is non-empty.  It is reported only under [`-XepOpt:NullAway:CheckOptionalEmptiness=true`](Configuration#optional-emptiness-check), which is off by default.  Example:
+
+```java
+Optional<Object> a = Optional.empty();
+// BUG: Invoking get() on possibly empty Optional a
+a.get().toString();
+```
+
+To fix this error, guard the call with `isPresent()`, or use `orElse`, `orElseThrow`, or `ifPresent` instead.  `@SuppressWarnings("NullAway.Optional")` suppresses this check alone, leaving the rest of NullAway's checks in place.
+
+### passing known @NonNull parameter to CastToNonNullMethod
+
+This error is reported when the method named by [`-XepOpt:NullAway:CastToNonNullMethod`](Configuration#specify-casttononnull-method) is invoked with an argument that NullAway already considers `@NonNull`, which makes the cast dead code.  The full message names the method and the argument position:
+
+```text
+passing known @NonNull parameter 'x' to CastToNonNullMethod (com.example.Util.castToNonNull) at position 0. This method argument should only take values that NullAway considers @Nullable at the invocation site, but which are known not to be null at runtime.
+```
+
+To fix this error, drop the call and pass the expression directly.  See [[Suppressing Warnings]] for what `castToNonNull` is for.
+
+### Type-use nullability annotations should be applied on inner class
+
+This error is reported when a type-use `@Nullable` annotation on a qualified type lands on an enclosing type rather than on the innermost one.  `@Nullable A.B.C` annotates `A`, not `C`.  Example:
+
+```java
+class A { class B { class C {} } }
+class Test {
+  // BUG: Type-use nullability annotations should be applied on inner class
+  @Nullable A.B.C foo1 = null;
+  // BUG: Type-use nullability annotations should be applied on inner class
+  A.@Nullable B.C foo2 = null;
+  A.B.@Nullable C foo3 = null; // correct
+}
+```
+
+To fix this error, move the annotation to the innermost type.  See [Type-Use Annotation Placement](JSpecify-Support#type-use-annotation-placement) for the placement rules on qualified and array types.
+
+### incompatible types: cannot be converted
+
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when the nullability of a type argument or of an array component differs between the two sides of an assignment, an argument being passed, or a return.  Java's own subtyping accepts the conversion; NullAway rejects it because the nullability of the type parameters does not match.  The message names both types:
+
+```text
+incompatible types: Foo<@Nullable String> cannot be converted to Foo<String>
+incompatible types: @Nullable Object [] cannot be converted to Object []
+```
+
+Example:
+
+```java
+Foo<@Nullable String> nullableFoo = ...;
+// BUG: incompatible types: Foo<@Nullable String> cannot be converted to Foo<String>
+Foo<String> foo = nullableFoo;
+```
+
+Nullability of type arguments is invariant, exactly as Java's own generics are invariant in their type arguments: `Foo<@Nullable String>` is not a subtype of `Foo<String>` and not a supertype of it either.  To fix this error, make the two sides agree, or use a wildcard where the API should accept both.
+
+### Conditional expression has mismatched nullability of type parameters
+
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when the two branches of a `? :` expression have type arguments or array components that differ in nullability, so the expression as a whole has no type that both branches fit:
+
+```text
+Conditional expression must have type Integer [] but the sub-expression has type @Nullable Integer [], which has mismatched nullability of type parameters
+```
+
+To fix this error, make the branches agree, or annotate the target of the assignment to match them.
+
+### mismatched type parameter nullability when overriding a method
+
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when an override, or a method reference bound to a functional interface, differs from the method it implements in the nullability of a type argument or an array component.  There are four forms, one per position:
+
+```text
+Method returns @Nullable Integer [], but overridden method returns Integer [], which has mismatched type parameter nullability
+Parameter has type String [], but overridden method has parameter type @Nullable String [], which has mismatched type parameter nullability
+referenced method returns Test.Foo<@Nullable String>, but functional interface method returns Test.Foo<String>, which has mismatched type parameter nullability
+parameter type of referenced method is Test.Foo<@Nullable String>, but parameter in functional interface method has type Test.Foo<String>, which has mismatched type parameter nullability
+```
+
+Example:
+
+```java
+interface Foo<T extends @Nullable Object> {
+  void accept(T[] values);
+}
+Foo<@Nullable String> f = new Foo<@Nullable String>() {
+  @Override
+  // BUG: Parameter has type String [], but overridden method has parameter type @Nullable String []
+  public void accept(String[] values) {}
+};
+```
+
+To fix this error, write the type arguments of the overriding method exactly as the overridden method writes them.  Unlike the top-level nullability of a parameter or a return, these are invariant, so neither widening nor narrowing them is allowed.
+
+### Type argument cannot be @Nullable
+
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when an explicit type argument at a generic method call is `@Nullable`, but the method's type variable has no `@Nullable` upper bound:
+
+```text
+Type argument cannot be @Nullable, as method <T>nonNullIdentity(T)'s type variable T is not @Nullable
+```
+
+Example:
+
+```java
+static <T> T nonNullIdentity(T t) { return t; }
+// BUG: Type argument cannot be @Nullable
+Test.<@Nullable Object>nonNullIdentity(new Object());
+```
+
+To fix this error, either drop the `@Nullable` from the type argument, or declare the type variable as `<T extends @Nullable Object>` if the method really does accept null.
+
+### Generic type parameter cannot be @Nullable
+
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when a type argument written on a generic type is `@Nullable`, but the class's type variable has no `@Nullable` upper bound.  It is the rule behind [Type argument cannot be @Nullable](#type-argument-cannot-be-nullable), applied to a generic type rather than to a generic method call.
+
+```text
+Generic type parameter cannot be @Nullable, as type variable T of type Baz does not have a @Nullable upper bound
+```
+
+Example:
+
+```java
+class Baz<T, U> {}
+// BUG: Generic type parameter cannot be @Nullable, as type variable T of type Baz does not have a @Nullable upper bound
+Baz<@Nullable String, Object> baz = ...;
+```
+
+To fix this error, either drop the `@Nullable`, or declare the class as `class Baz<T extends @Nullable Object, U>`.
+
+### inference failure: type variable
+
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when NullAway cannot infer a consistent nullability for a type variable at a generic method call.  It is reported only under [`-XepOpt:NullAway:WarnOnGenericInferenceFailure=true`](Configuration#warn-on-generic-inference-failures), which [`JSpecifyExperimental`](Configuration#jspecify-experimental-features) turns on.  There are two forms:
+
+```text
+inference failure: type variable T is constrained to be @Nullable, but its upper bound requires it to be @NonNull
+inference failure: type variable R constrained to be both @NonNull and @Nullable
+```
+
+Example:
+
+```java
+<T> T call(Supplier<T> s) { return s.get(); }
+// BUG: inference failure: type variable T is constrained to be @Nullable, but its upper bound requires it to be @NonNull
+call(() -> { return null; });
+```
+
+The first form usually means the call really does need a `@Nullable` type argument that the declaration does not allow; declare the type variable as `<T extends @Nullable Object>`, or stop passing null.  The second form can also come from a gap in NullAway's inference; where the code looks correct, pass the type argument explicitly and [report an issue](https://github.com/uber/NullAway/issues).  See [JSpecify Support](JSpecify-Support#jspecify-mode) for what inference does not yet cover.
+
+### illegal location for annotation: nullness annotations cannot be written directly on a wildcard
+
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when a nullness annotation is written on a wildcard itself rather than on its bound.  JSpecify gives an annotation in that position no meaning:
+
+```text
+illegal location for annotation: nullness annotations cannot be written directly on a wildcard; annotate the wildcard bound instead
+```
+
+Example:
+
+```java
+// BUG: illegal location for annotation
+Function<@Nullable ? super K, ? extends V> f1;
+// correct
+Function<? super @Nullable K, ? extends V> f2;
+```
+
+To fix this error, move the annotation after the `super` or `extends` keyword.  The [`JSpecifyUnrecognizedAnnotationLocation` checker](JSpecify-Support#jspecifyunrecognizedannotationlocation-checker) reports the same mistake in the other locations JSpecify does not recognize, and offers a fix that moves the annotation.
+
+### Writing @Nullable expression into array with @NonNull contents
+
+This error is reported in [JSpecify mode](JSpecify-Support#jspecify-mode) when a `@Nullable` value is stored into an array whose component type is not `@Nullable`:
+
+```text
+Writing @Nullable expression into array with @NonNull contents.
+```
+
+Example:
+
+```java
+Object[] arr = new Object[10];
+// BUG: Writing @Nullable expression into array with @NonNull contents.
+arr[0] = null;
+```
+
+To fix this error, either check the value for null before the write, or declare the array with a `@Nullable` component type: `@Nullable Object[] arr`.  Note that `@Nullable Object[]` is an array of nullable elements, while `Object @Nullable []` is a nullable array; see [Type-Use Annotation Placement](JSpecify-Support#type-use-annotation-placement).
+
+Outside JSpecify mode NullAway does not track the nullability of array contents at all; see [Deliberate Unsoundness](Deliberate-Unsoundness#array-element-reads-are-assumed-nonnull-outside-jspecify-mode).
